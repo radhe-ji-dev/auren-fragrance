@@ -27,6 +27,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 }) => {
   const [customerName, setCustomerName] = useState('');
   const [hasInteractedWithName, setHasInteractedWithName] = useState(false);
+
+  const [address, setAddress] = useState('');
+  const [hasInteractedWithAddress, setHasInteractedWithAddress] = useState(false);
+
+  const [city, setCity] = useState('');
+  const [hasInteractedWithCity, setHasInteractedWithCity] = useState(false);
+
+  const [pinCode, setPinCode] = useState('');
+  const [hasInteractedWithPin, setHasInteractedWithPin] = useState(false);
+
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [couponFeedback, setCouponFeedback] = useState<{
@@ -74,10 +84,37 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     }
   }
 
-  const finalTotal = Math.max(0, subtotal - discountAmount);
+  const orderAfterDiscount = Math.max(0, subtotal - discountAmount);
+
+  // Field validations
+  const trimmedName = customerName.trim();
+  const trimmedAddress = address.trim();
+  const trimmedCity = city.trim();
+  const trimmedPin = pinCode.trim();
+
   const isCartEmpty = items.length === 0;
-  const isNameValid = customerName.trim().length > 0;
-  const canOrderOnWhatsApp = !isCartEmpty && isNameValid;
+  const isNameValid = trimmedName.length > 0;
+  const isAddressValid = trimmedAddress.length > 0;
+  const isCityValid = trimmedCity.length > 0;
+  const isPinValid = /^\d{6}$/.test(trimmedPin);
+
+  // Shipping rule:
+  // - Free delivery if total order > 999 (i.e. >= 1000, or not < 999)
+  // - If total order < 999 and PIN !== '327001', add ₹49 shipping charge
+  const isFreeShippingByAmount = orderAfterDiscount > 999;
+  const isLocalPin = trimmedPin === '327001';
+  const shippingCharge =
+    !isCartEmpty && orderAfterDiscount < 999 && isPinValid && !isLocalPin
+      ? 49
+      : 0;
+
+  const finalTotal = orderAfterDiscount + shippingCharge;
+  const canOrderOnWhatsApp =
+    !isCartEmpty &&
+    isNameValid &&
+    isAddressValid &&
+    isCityValid &&
+    isPinValid;
 
   // Coupon application handler
   const handleApplyCoupon = (e?: React.FormEvent) => {
@@ -135,7 +172,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   };
 
   // WhatsApp order message formatting
-  const trimmedName = customerName.trim();
   const itemLines = items.map((item) => {
     const lineTotal = item.price * item.quantity;
     return `${item.name} (${item.ml} ml) x ${item.quantity} = ${formatCurrency(lineTotal)}`;
@@ -144,17 +180,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const messageLines: string[] = [
     `Hi, I am ${trimmedName}. I want to order:`,
     ...itemLines,
+    `Delivery Address: ${trimmedAddress}, ${trimmedCity} - ${trimmedPin}`,
+    `Subtotal: ${formatCurrency(subtotal)}`,
   ];
 
   if (appliedCoupon && discountAmount > 0) {
-    messageLines.push(`Subtotal: ${formatCurrency(subtotal)}`);
     messageLines.push(
       `Coupon Applied: ${appliedCoupon.code} (-${formatCurrency(discountAmount)})`
     );
-    messageLines.push(`Final Bill: ${formatCurrency(finalTotal)}`);
-  } else {
-    messageLines.push(`Total: ${formatCurrency(subtotal)}`);
   }
+
+  messageLines.push(
+    `Shipping: ${shippingCharge > 0 ? formatCurrency(shippingCharge) : 'Free'}`
+  );
+  messageLines.push(`Final Bill: ${formatCurrency(finalTotal)}`);
 
   const whatsappMessage = messageLines.join('\n');
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
@@ -308,36 +347,126 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
           {/* Drawer Footer with Checkout & Coupon Controls */}
           {!isCartEmpty && (
-            <div className="p-6 border-t border-[#ffd57a]/30 bg-white space-y-4 max-h-[55vh] overflow-y-auto">
-              {/* Mandatory Customer Name Input */}
-              <div className="space-y-1">
-                <label
-                  htmlFor="customerName"
-                  className="block text-xs uppercase tracking-wider font-semibold text-[#111111]"
-                >
-                  Your Name <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  ref={nameInputRef}
-                  id="customerName"
-                  type="text"
-                  placeholder="e.g. Aarav Sharma"
-                  value={customerName}
-                  onChange={(e) => {
-                    setCustomerName(e.target.value);
-                    if (!hasInteractedWithName) setHasInteractedWithName(true);
-                  }}
-                  onBlur={() => setHasInteractedWithName(true)}
-                  className="w-full px-3.5 py-2 text-sm bg-[#FFFDF8] border border-[#ffd57a]/50 focus:border-[#ffd57a] focus:outline-hidden text-[#111111] placeholder:text-stone-400"
-                />
-                {!isNameValid && hasInteractedWithName && (
-                  <p className="text-[11px] text-rose-600 font-medium">
-                    Please enter your name to continue
-                  </p>
-                )}
+            <div className="p-6 border-t border-[#ffd57a]/30 bg-white space-y-4 max-h-[62vh] overflow-y-auto">
+              {/* Mandatory Customer Details */}
+              <div className="space-y-3">
+                {/* Name */}
+                <div className="space-y-1">
+                  <label
+                    htmlFor="customerName"
+                    className="block text-xs uppercase tracking-wider font-semibold text-[#111111]"
+                  >
+                    Your Name <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    ref={nameInputRef}
+                    id="customerName"
+                    type="text"
+                    placeholder="e.g. Aarav Sharma"
+                    value={customerName}
+                    onChange={(e) => {
+                      setCustomerName(e.target.value);
+                      if (!hasInteractedWithName) setHasInteractedWithName(true);
+                    }}
+                    onBlur={() => setHasInteractedWithName(true)}
+                    className="w-full px-3.5 py-2 text-sm bg-[#FFFDF8] border border-[#ffd57a]/50 focus:border-[#ffd57a] focus:outline-hidden text-[#111111] placeholder:text-stone-400"
+                  />
+                  {!isNameValid && hasInteractedWithName && (
+                    <p className="text-[11px] text-rose-600 font-medium">
+                      Please enter your name to continue
+                    </p>
+                  )}
+                </div>
+
+                {/* Single Address Text Box */}
+                <div className="space-y-1">
+                  <label
+                    htmlFor="customerAddress"
+                    className="block text-xs uppercase tracking-wider font-semibold text-[#111111]"
+                  >
+                    Delivery Address <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="customerAddress"
+                    type="text"
+                    placeholder="House / Flat No., Street, Landmark"
+                    value={address}
+                    onChange={(e) => {
+                      setAddress(e.target.value);
+                      if (!hasInteractedWithAddress)
+                        setHasInteractedWithAddress(true);
+                    }}
+                    onBlur={() => setHasInteractedWithAddress(true)}
+                    className="w-full px-3.5 py-2 text-sm bg-[#FFFDF8] border border-[#ffd57a]/50 focus:border-[#ffd57a] focus:outline-hidden text-[#111111] placeholder:text-stone-400"
+                  />
+                  {!isAddressValid && hasInteractedWithAddress && (
+                    <p className="text-[11px] text-rose-600 font-medium">
+                      Please enter your delivery address
+                    </p>
+                  )}
+                </div>
+
+                {/* City & 6-Digit PIN */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="customerCity"
+                      className="block text-xs uppercase tracking-wider font-semibold text-[#111111]"
+                    >
+                      City <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                      id="customerCity"
+                      type="text"
+                      placeholder="e.g. Banswara"
+                      value={city}
+                      onChange={(e) => {
+                        setCity(e.target.value);
+                        if (!hasInteractedWithCity)
+                          setHasInteractedWithCity(true);
+                      }}
+                      onBlur={() => setHasInteractedWithCity(true)}
+                      className="w-full px-3.5 py-2 text-sm bg-[#FFFDF8] border border-[#ffd57a]/50 focus:border-[#ffd57a] focus:outline-hidden text-[#111111] placeholder:text-stone-400"
+                    />
+                    {!isCityValid && hasInteractedWithCity && (
+                      <p className="text-[11px] text-rose-600 font-medium">
+                        Enter your city
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="customerPin"
+                      className="block text-xs uppercase tracking-wider font-semibold text-[#111111]"
+                    >
+                      6-Digit PIN <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                      id="customerPin"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="e.g. 327001"
+                      value={pinCode}
+                      onChange={(e) => {
+                        const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setPinCode(digitsOnly);
+                        if (!hasInteractedWithPin) setHasInteractedWithPin(true);
+                      }}
+                      onBlur={() => setHasInteractedWithPin(true)}
+                      className="w-full px-3.5 py-2 text-sm bg-[#FFFDF8] border border-[#ffd57a]/50 focus:border-[#ffd57a] focus:outline-hidden text-[#111111] placeholder:text-stone-400 font-mono"
+                    />
+                    {!isPinValid && hasInteractedWithPin && (
+                      <p className="text-[11px] text-rose-600 font-medium">
+                        Enter a valid 6-digit PIN
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
 
-              {/* Apply Coupon Section (Directly after name) */}
+              {/* Apply Coupon Section */}
               <div className="pt-2 border-t border-[#ffd57a]/15 space-y-2">
                 <div className="flex items-center justify-between">
                   <label
@@ -454,21 +583,39 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </div>
                 )}
 
-                {/* Shipping notice */}
+                {/* Shipping Charge */}
                 <div className="flex items-center justify-between text-[11px] text-[#111111]/70">
-                  <span>Pan-India Delivery</span>
-                  <span className="text-emerald-800 font-medium">Complimentary</span>
+                  <span>Shipping Charge</span>
+                  {isFreeShippingByAmount || orderAfterDiscount === 999 ? (
+                    <span className="text-emerald-800 font-medium">
+                      Complimentary (Order ₹999+)
+                    </span>
+                  ) : !isPinValid ? (
+                    <span className="text-[#111111]/60 italic">
+                      Enter 6-digit PIN
+                    </span>
+                  ) : isLocalPin ? (
+                    <span className="text-emerald-800 font-medium">
+                      Complimentary (PIN 327001)
+                    </span>
+                  ) : (
+                    <span className="font-medium text-[#111111]">
+                      + {formatCurrency(shippingCharge)}
+                    </span>
+                  )}
                 </div>
 
                 {/* Final Total / Final Bill */}
                 <div className="flex items-baseline justify-between pt-2 border-t border-[#ffd57a]/20">
                   <span className="text-xs uppercase tracking-widest font-semibold text-[#111111]">
-                    {appliedCoupon && discountAmount > 0 ? 'Final Bill' : 'Total'}
+                    {(appliedCoupon && discountAmount > 0) || shippingCharge > 0
+                      ? 'Final Bill'
+                      : 'Total'}
                   </span>
                   <div className="flex items-baseline gap-2">
                     {appliedCoupon && discountAmount > 0 && (
                       <span className="text-xs text-[#111111]/50 line-through">
-                        {formatCurrency(subtotal)}
+                        {formatCurrency(subtotal + shippingCharge)}
                       </span>
                     )}
                     <span className="font-serif text-2xl font-bold text-[#111111]">
