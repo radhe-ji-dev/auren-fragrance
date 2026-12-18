@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ShoppingBag, Eye } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ShoppingBag, Eye, Check } from 'lucide-react';
 import { Product, ProductSize } from '../types';
 import { formatCurrency } from '../utils/formatCurrency';
 import { FragranceImage } from './FragranceImage';
@@ -17,9 +17,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 }) => {
   // Default to the first available size
   const [selectedSizeIndex, setSelectedSizeIndex] = useState(0);
+  const [justAdded, setJustAdded] = useState(false);
+  const addedTimerRef = useRef<number | null>(null);
 
   const selectedSize = product.sizes[selectedSizeIndex] || product.sizes[0];
   const isOutOfStock = !product.inStock;
+
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current !== null) {
+        window.clearTimeout(addedTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleCardClick = () => {
     onSelectProduct(product.id);
@@ -29,6 +39,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     e.stopPropagation();
     if (isOutOfStock) return;
     onAddToCart(product, selectedSize);
+    setJustAdded(true);
+    if (addedTimerRef.current !== null) {
+      window.clearTimeout(addedTimerRef.current);
+    }
+    addedTimerRef.current = window.setTimeout(() => {
+      setJustAdded(false);
+    }, 1600);
   };
 
   return (
@@ -145,19 +162,29 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               type="button"
               disabled={isOutOfStock}
               onClick={handleAddToCart}
-              className={`px-3.5 py-2.5 text-xs font-semibold tracking-wider uppercase transition-all duration-200 flex items-center gap-1.5 ${
+              className={`px-3.5 py-2.5 text-xs font-semibold tracking-wider uppercase transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 isOutOfStock
                   ? 'bg-stone-200 text-[#111111]/50 cursor-not-allowed border border-stone-300'
+                  : justAdded
+                  ? 'bg-[#111111] text-[#ffd57a] cursor-pointer border border-[#111111] shadow-2xs'
                   : 'bg-[#ffd57a] hover:bg-[#B8902F] text-[#111111] cursor-pointer border border-[#ffd57a] shadow-2xs active:scale-95'
               }`}
               aria-label={
                 isOutOfStock
                   ? 'Out of stock'
+                  : justAdded
+                  ? `${product.name} added to cart`
                   : `Add ${product.name} ${selectedSize.ml}ml to cart`
               }
             >
-              <ShoppingBag className="w-3.5 h-3.5 text-[#111111]" />
-              <span>{isOutOfStock ? 'Sold Out' : 'Add to Cart'}</span>
+              {justAdded ? (
+                <Check className="w-3.5 h-3.5 text-[#ffd57a]" />
+              ) : (
+                <ShoppingBag className="w-3.5 h-3.5 text-[#111111]" />
+              )}
+              <span>
+                {isOutOfStock ? 'Sold Out' : justAdded ? 'Added' : 'Add to Cart'}
+              </span>
             </button>
           </div>
         </div>

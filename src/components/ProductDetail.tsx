@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   ShoppingBag,
@@ -8,6 +8,7 @@ import {
   Sparkles,
   Minus,
   Plus,
+  Check,
 } from 'lucide-react';
 import { Product, ProductSize } from '../types';
 import { formatCurrency } from '../utils/formatCurrency';
@@ -28,6 +29,22 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
 }) => {
   const [selectedSizeIndex, setSelectedSizeIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [justAdded, setJustAdded] = useState(false);
+  const addedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setSelectedSizeIndex(0);
+    setQuantity(1);
+    setJustAdded(false);
+  }, [product.id]);
+
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current !== null) {
+        window.clearTimeout(addedTimerRef.current);
+      }
+    };
+  }, []);
 
   const selectedSize = product.sizes[selectedSizeIndex] || product.sizes[0];
   const isOutOfStock = !product.inStock;
@@ -45,6 +62,13 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
   const handleAdd = () => {
     if (isOutOfStock) return;
     onAddToCart(product, selectedSize, quantity);
+    setJustAdded(true);
+    if (addedTimerRef.current !== null) {
+      window.clearTimeout(addedTimerRef.current);
+    }
+    addedTimerRef.current = window.setTimeout(() => {
+      setJustAdded(false);
+    }, 1600);
   };
 
   const handleBuy = () => {
@@ -220,10 +244,18 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                   <button
                     type="button"
                     onClick={handleAdd}
-                    className="flex-1 py-4 px-6 bg-white hover:bg-[#F9F7F0] text-[#111111] border border-[#ffd57a] font-semibold text-sm tracking-widest uppercase transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                    className={`flex-1 py-4 px-6 border font-semibold text-sm tracking-widest uppercase transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] whitespace-nowrap ${
+                      justAdded
+                        ? 'bg-[#111111] text-[#ffd57a] border-[#111111]'
+                        : 'bg-white hover:bg-[#F9F7F0] text-[#111111] border-[#ffd57a]'
+                    }`}
                   >
-                    <ShoppingBag className="w-4 h-4 text-[#ffd57a]" />
-                    <span>Add to Cart</span>
+                    {justAdded ? (
+                      <Check className="w-4 h-4 text-[#ffd57a]" />
+                    ) : (
+                      <ShoppingBag className="w-4 h-4 text-[#ffd57a]" />
+                    )}
+                    <span>{justAdded ? 'Added to Bag' : 'Add to Cart'}</span>
                   </button>
 
                   <button

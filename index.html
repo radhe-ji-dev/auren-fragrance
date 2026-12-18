@@ -6,17 +6,128 @@
     <title>Auren Fragrance | Luxury Perfumes & Room Fresheners</title>
     <meta name="description" content="Premium luxury perfumes and artisanal room fresheners crafted with refined notes. Fragrance that tells your story." />
     <meta name="theme-color" content="#C9A24B" />
+    <link rel="icon" type="image/png" href="/assets/logo.png" />
+    <link rel="apple-touch-icon" href="/assets/logo.png" />
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Auren Fragrance | Luxury Perfumes & Room Fresheners" />
     <meta property="og:description" content="Premium luxury perfumes and artisanal room fresheners crafted with refined notes. Fragrance that tells your story." />
     <meta property="og:site_name" content="Auren Fragrance" />
+    <meta property="og:image" content="/assets/perfume_hero.png" />
     
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Auren Fragrance | Luxury Perfumes & Room Fresheners" />
     <meta name="twitter:description" content="Premium luxury perfumes and artisanal room fresheners crafted with refined notes. Fragrance that tells your story." />
+    <meta name="twitter:image" content="/assets/perfume_hero.png" />
+
+    <!-- Structured Data (Schema.org Store & Product Catalog) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Store",
+            "name": "Auren Fragrance",
+            "description": "Premium luxury perfumes and artisanal room fresheners crafted with refined notes. Fragrance that tells your story.",
+            "image": "/assets/perfume_hero.png",
+            "logo": "/assets/logo.png",
+            "email": "concierge@aurenfragrance.com",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Banswara",
+              "addressRegion": "Rajasthan",
+              "postalCode": "327001",
+              "addressCountry": "IN"
+            },
+            "sameAs": [
+              "https://instagram.com/aurenfragrance"
+            ]
+          },
+          {
+            "@type": "ItemList",
+            "name": "Auren Fragrance Collection",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "item": {
+                  "@type": "Product",
+                  "name": "Ambre Saddle",
+                  "description": "Rich Mysore sandalwood infused with caramelized bourbon vanilla, cinnamon bark, and golden amber.",
+                  "image": "/assets/ambersaddle.png",
+                  "brand": { "@type": "Brand", "name": "Auren Fragrance" },
+                  "offers": {
+                    "@type": "AggregateOffer",
+                    "priceCurrency": "INR",
+                    "lowPrice": 249,
+                    "highPrice": 499,
+                    "offerCount": 2,
+                    "availability": "https://schema.org/InStock"
+                  }
+                }
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "item": {
+                  "@type": "Product",
+                  "name": "Oudwood",
+                  "description": "Smooth, refined oud blended with exotic rosewood, warm cardamom, and sandalwood, finishing in vetiver, tonka bean, and amber.",
+                  "image": "/assets/oudwoody.png",
+                  "brand": { "@type": "Brand", "name": "Auren Fragrance" },
+                  "offers": {
+                    "@type": "AggregateOffer",
+                    "priceCurrency": "INR",
+                    "lowPrice": 249,
+                    "highPrice": 499,
+                    "offerCount": 2,
+                    "availability": "https://schema.org/InStock"
+                  }
+                }
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "item": {
+                  "@type": "Product",
+                  "name": "Royal Black",
+                  "description": "Bold, dark oriental statement of spiced saffron and black pepper over smoky oud, leather, and rich amber with a velvety musk base.",
+                  "image": "/assets/royal_black.png",
+                  "brand": { "@type": "Brand", "name": "Auren Fragrance" },
+                  "offers": {
+                    "@type": "AggregateOffer",
+                    "priceCurrency": "INR",
+                    "lowPrice": 249,
+                    "highPrice": 499,
+                    "offerCount": 2,
+                    "availability": "https://schema.org/InStock"
+                  }
+                }
+              },
+              {
+                "@type": "ListItem",
+                "position": 4,
+                "item": {
+                  "@type": "Product",
+                  "name": "Garden Rose Room Freshener",
+                  "description": "Fresh-cut garden rose petals with soft dewy greens and a gentle hint of musk, like a blooming courtyard in the morning.",
+                  "image": "/assets/garden_rose.png",
+                  "brand": { "@type": "Brand", "name": "Auren Fragrance" },
+                  "offers": {
+                    "@type": "Offer",
+                    "priceCurrency": "INR",
+                    "price": 199,
+                    "availability": "https://schema.org/InStock"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
 
     <!-- Google Fonts: Playfair Display & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

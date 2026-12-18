@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag, Check, AlertCircle } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag, Check, AlertCircle, Truck } from 'lucide-react';
 import { CartItem, Coupon } from '../types';
 import { formatCurrency } from '../utils/formatCurrency';
 import { FragranceImage } from './FragranceImage';
@@ -45,22 +45,63 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   } | null>(null);
 
   const drawerRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  // Esc key listener for keyboard accessibility
+  // Esc key, focus trapping, and focus restoration for dialog accessibility
   useEffect(() => {
+    if (!isOpen) {
+      document.body.style.overflow = '';
+      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
+        previousFocusRef.current.focus();
+        previousFocusRef.current = null;
+      }
+      return;
+    }
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+
+    // Move initial focus inside the drawer
+    const focusTimer = window.setTimeout(() => {
+      closeButtonRef.current?.focus();
+    }, 10);
+
+    const getFocusableElements = () => {
+      if (!drawerRef.current) return [];
+      const selector =
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      return Array.from(drawerRef.current.querySelectorAll<HTMLElement>(selector)).filter(
+        (el) => el.offsetParent !== null
+      );
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
         onClose();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusable = getFocusableElements();
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !drawerRef.current?.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !drawerRef.current?.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    } else {
-      document.body.style.overflow = '';
-    }
+
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.clearTimeout(focusTimer);
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -99,12 +140,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const isPinValid = /^\d{6}$/.test(trimmedPin);
 
   // Shipping rule:
-  // - Free delivery if total order > 999 (i.e. >= 1000, or not < 999)
+  // - Free delivery if total order >= 999
   // - If total order < 999 and PIN !== '327001', add ₹49 shipping charge
-  const isFreeShippingByAmount = orderAfterDiscount > 999;
+  const FREE_SHIPPING_THRESHOLD = 999;
+  const isFreeShippingByAmount = orderAfterDiscount >= FREE_SHIPPING_THRESHOLD;
   const isLocalPin = trimmedPin === '327001';
+  const amountRemainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - orderAfterDiscount);
+  const freeShippingProgress = Math.min(
+    100,
+    Math.round((orderAfterDiscount / FREE_SHIPPING_THRESHOLD) * 100)
+  );
   const shippingCharge =
-    !isCartEmpty && orderAfterDiscount < 999 && isPinValid && !isLocalPin
+    !isCartEmpty && !isFreeShippingByAmount && isPinValid && !isLocalPin
       ? 49
       : 0;
 
@@ -233,6 +280,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </span>
             </div>
             <button
+              ref={closeButtonRef}
               onClick={onClose}
               className="p-2 text-[#111111] hover:bg-[#ffd57a]/15 border border-[#ffd57a]/30 transition-colors cursor-pointer"
               aria-label="Close Shopping Bag"
@@ -240,6 +288,37 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <X className="w-5 h-5 text-[#111111]" />
             </button>
           </div>
+
+          {/* Complimentary Pan-India Shipping Progress Bar */}
+          {!isCartEmpty && (
+            <div className="px-6 py-3 bg-[#FAF7EE] border-b border-[#ffd57a]/25">
+              <div className="flex items-center justify-between gap-2 text-xs text-[#111111] mb-1.5">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <Truck className="w-3.5 h-3.5 text-[#B8902F] shrink-0" />
+                  <span>
+                    {isFreeShippingByAmount || isLocalPin
+                      ? 'Complimentary Pan-India shipping unlocked!'
+                      : `Add ${formatCurrency(amountRemainingForFreeShipping)} more for complimentary Pan-India shipping`}
+                  </span>
+                </span>
+              </div>
+              <div
+                className="w-full h-1.5 bg-[#ffd57a]/25 overflow-hidden"
+                role="progressbar"
+                aria-valuenow={isFreeShippingByAmount || isLocalPin ? 100 : freeShippingProgress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Complimentary shipping progress"
+              >
+                <div
+                  className="h-full bg-[#ffd57a] transition-all duration-300 ease-out"
+                  style={{
+                    width: `${isFreeShippingByAmount || isLocalPin ? 100 : freeShippingProgress}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
 
           {/* Cart Item List or Empty State */}
           <div className="flex-1 overflow-y-auto p-6 space-y-4">

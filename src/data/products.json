@@ -30,7 +30,7 @@
     "category": "perfume",
     "image": "/assets/oudwoody.png",
     "description": "Smooth, refined oud blended with exotic rosewood, warm cardamom, and sandalwood, finishing in vetiver, tonka bean, and amber.",
-    "inStock": false,
+    "inStock": true,
     "sizes": [
       { "ml": 20, "price": 249 },
       { "ml": 50, "price": 499 }
@@ -78,7 +78,7 @@
     "category": "perfume",
     "image": "/assets/ruby.png",
     "description": "Radiant floral-fruity sparkle of yuzu and pomegranate with icy accord, blooming peony, magnolia, and lotus, over soft musk, amber, and woods.",
-    "inStock": false,
+    "inStock": true,
     "sizes": [
       { "ml": 20, "price": 199 },
       { "ml": 50, "price": 399 }

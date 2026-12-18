@@ -1,5 +1,12 @@
 [
   {
+    "code": "AUREN10",
+    "description": "10% off on all fragrances",
+    "type": "percentage",
+    "value": 10,
+    "isVisible": true
+  },
+  {
     "code": "WELCOME15",
     "description": "15% off welcome privilege",
     "type": "percentage",
@@ -41,7 +48,7 @@
     "description": "Flat 20% off on all orders",
     "type": "percentage",
     "value": 20,
-    "minOrder": 499,
+    "minOrder": 199,
     "isVisible": true
   }
 ]

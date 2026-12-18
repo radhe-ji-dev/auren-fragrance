@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Check, ShoppingBag, X } from 'lucide-react';
 import productsDataRaw from './data/products.json';
 import { Product, ProductSize, CartItem } from './types';
 import { Navbar } from './components/Navbar';
@@ -13,6 +14,13 @@ import { Footer } from './components/Footer';
 import { WhatsAppButton } from './components/WhatsAppButton';
 import { BRAND_NAME } from './config';
 
+interface CartToastState {
+  name: string;
+  ml: number;
+  quantity: number;
+}
+
+const DEFAULT_PAGE_TITLE = `${BRAND_NAME} | Luxury Perfumes & Room Fresheners`;
 const CART_STORAGE_KEY = 'auren_fragrance_cart';
 const products: Product[] = productsDataRaw as Product[];
 
@@ -25,6 +33,18 @@ export default function App() {
 
   // Cart drawer open/close
   const [isCartOpen, setIsCartOpen] = useState(false);
+
+  // Brief "Added to Bag" toast notification
+  const [cartToast, setCartToast] = useState<CartToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Cart items with localStorage persistence
   const [cartItems, setCartItems] = useState<CartItem[]>(() => {
@@ -71,6 +91,13 @@ export default function App() {
     }
     return null;
   }, [currentHash]);
+
+  // Keep page title synced with active product for browser tabs & SEO
+  useEffect(() => {
+    document.title = activeProduct
+      ? `${activeProduct.name} | ${BRAND_NAME}`
+      : DEFAULT_PAGE_TITLE;
+  }, [activeProduct]);
 
   // Navigate to product detail
   const handleSelectProduct = (productId: string) => {
@@ -124,7 +151,8 @@ export default function App() {
   const handleAddToCart = (
     product: Product,
     selectedSize: ProductSize,
-    quantity: number = 1
+    quantity: number = 1,
+    showToast: boolean = true
   ) => {
     if (!product.inStock) return;
 
@@ -152,6 +180,16 @@ export default function App() {
         return [...prevItems, newItem];
       }
     });
+
+    if (showToast) {
+      setCartToast({ name: product.name, ml: selectedSize.ml, quantity });
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setCartToast(null);
+      }, 3200);
+    }
   };
 
   // Buy Now handler: adds item and immediately opens cart drawer
@@ -161,7 +199,8 @@ export default function App() {
     quantity: number = 1
   ) => {
     if (!product.inStock) return;
-    handleAddToCart(product, selectedSize, quantity);
+    handleAddToCart(product, selectedSize, quantity, false);
+    setCartToast(null);
     setIsCartOpen(true);
   };
 
@@ -282,6 +321,46 @@ export default function App() {
           if (el) el.scrollIntoView({ behavior: 'smooth' });
         }}
       />
+
+      {/* Added to Bag Toast Notification */}
+      {cartToast && !isCartOpen && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 left-4 sm:left-6 z-40 max-w-sm bg-white border border-[#ffd57a] shadow-lg px-4 py-3 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200"
+        >
+          <div className="w-8 h-8 bg-[#ffd57a]/20 border border-[#ffd57a]/50 flex items-center justify-center shrink-0">
+            <Check className="w-4 h-4 text-[#111111]" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-[#111111] truncate">
+              {cartToast.name} ({cartToast.ml} ml)
+            </p>
+            <p className="text-[11px] text-[#111111]/70">
+              {cartToast.quantity > 1 ? `${cartToast.quantity} items added to bag` : 'Added to your bag'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setCartToast(null);
+              setIsCartOpen(true);
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#ffd57a] hover:bg-[#B8902F] text-[#111111] text-[11px] font-semibold uppercase tracking-wider cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+          >
+            <ShoppingBag className="w-3 h-3" />
+            <span>View Bag</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setCartToast(null)}
+            className="p-1 text-[#111111]/50 hover:text-[#111111] cursor-pointer"
+            aria-label="Dismiss notification"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Floating WhatsApp Chat Button */}
       <WhatsAppButton />

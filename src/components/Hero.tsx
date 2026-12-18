@@ -45,18 +45,33 @@ const slides: SlideItem[] = [
 export const Hero: React.FC<HeroProps> = ({ onSelectCategoryAndScroll }) => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 
   const totalSlides = slides.length;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const handleChange = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(event.matches);
+    };
+    setPrefersReducedMotion(mediaQuery.matches);
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
 
   // Auto-slide timer. currentSlide dependency me hai, isliye dot click par
   // timer apne aap reset ho jata hai (click ke baad poora 5.5 sec milta hai).
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || prefersReducedMotion) return;
     const id = window.setTimeout(() => {
       setCurrentSlide((prev) => (prev + 1) % totalSlides);
     }, SLIDE_INTERVAL);
     return () => window.clearTimeout(id);
-  }, [currentSlide, isPaused, totalSlides]);
+  }, [currentSlide, isPaused, prefersReducedMotion, totalSlides]);
 
   return (
     <section
@@ -76,7 +91,9 @@ export const Hero: React.FC<HeroProps> = ({ onSelectCategoryAndScroll }) => {
         return (
           <div
             key={item.id}
-            className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+            className={`absolute inset-0 ${
+              prefersReducedMotion ? '' : 'transition-opacity duration-700 ease-in-out'
+            } ${
               isActive ? 'opacity-100 z-10 pointer-events-auto' : 'opacity-0 z-0 pointer-events-none'
             }`}
           >
@@ -86,7 +103,9 @@ export const Hero: React.FC<HeroProps> = ({ onSelectCategoryAndScroll }) => {
                 src={item.image}
                 alt={item.title}
                 eager
-                className="w-full h-full object-cover scale-105 transition-transform duration-1000 ease-out"
+                className={`w-full h-full object-cover ${
+                  prefersReducedMotion ? '' : 'scale-105 transition-transform duration-1000 ease-out'
+                }`}
               />
               {/* Luxury Tint Overlays */}
               <div className="absolute inset-0 bg-gradient-to-r from-[#FFFDF8] via-[#FFFDF8]/90 to-transparent sm:w-2/3 z-10" />
